@@ -150,7 +150,8 @@ included), and `grep -rh "^> " knowledge` prints the whole map in one screen.
 | `GOAL.md` | **You write this:** what you want. |
 | `PROJECT.md` | Claude fills this in: settings and notes for this project. |
 | `SETUP.md` | Made by `agent/check_setup.py`: what works on your PC (not committed). |
-| `CLAUDE.md` | The rulebook Claude reads at the start of every session. |
+| `CLAUDE.md` | The rulebook Claude reads at the start of every session: the rules for every task, plus a table of what to read when. |
+| `agent/docs/` | The longer guides `CLAUDE.md` points to (worker flags and exit codes, knowledge map, setup upkeep), read only when needed. |
 | `agent/roles/` | The roles in use in this project. |
 | `agent/bases/` | The core rules for each base type. |
 | `agent/delegate.py` | Runs a worker. `agent/check_setup.py` checks your setup. |

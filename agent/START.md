@@ -34,6 +34,7 @@ Read this once per project. Do the steps in order; skip what is already done.
 | `agent/roles/<name>.md` | you (user approves) | The worker roles in use: base type, model chain, extra rules. |
 | `agent/bases/<base>.md` | template | Core rules per base type (builder, tester, reviewer, scribe). Rarely changed. |
 | `agent/delegate.py` | template | The only way to run a worker. |
+| `agent/docs/` | template | Lead guides that `CLAUDE.md` points to, read only when the task needs them. |
 | `agent/models.json` | you | The models, model families and harness rules `delegate.py` knows. |
 | `agent/bench.py`, `agent/bench/` | template | Rates worker models per role (easy tasks, real tasks on a small shop project; hidden tests, planted bugs or answer keys). |
 | `agent/MODELS.md` | you | Which model to pick per role, with ratings. |
