@@ -17,8 +17,9 @@ or signs in.
 - The worker commands it builds: never agy `--dangerously-skip-permissions`, never agy `--mode plan` (agy runs with
   `--mode accept-edits`). Codex keeps its shell off; a run that still ran one is reported as `denied: RAN A COMMAND`.
 - Secret paths are refused with exit 4 and denied to every worker: keep it that way.
-- agy model ids in role chains and `--worker` are not checked against `agy_models`, so the Opus ban in `CLAUDE.md`
-  is prose only.
+- Every agy model id (role chains, `--model`, `--worker`, bench `--workers`) must be in `agy_models` in
+  `agent/models.json`, or the run stops with exit 2. That is what enforces the Opus ban in `CLAUDE.md`: never add
+  `claude-opus-4-6-thinking` there. To rate a new agy model, add it to `agy_models` first.
 
 ## Tools and sign-ins
 - User installs a tool or signs in → run `python agent/check_setup.py` again.

@@ -66,8 +66,8 @@ deleting things), or when a worker result shows the plan was wrong.
   is broken).
 - **Private project** (`private:` in `PROJECT.md` is anything but `no`): before its code goes to Codex,
   "Improve the model for everyone" must be OFF in ChatGPT. Ask once; `SETUP.md` keeps the answer.
-- Never agy `claude-opus-4-6-thinking` (duplicates the Lead and burns the agy pool); agy `claude-sonnet-4-6` only in
-  reviewer-base roles.
+- Never agy `claude-opus-4-6-thinking` (duplicates the Lead and burns the agy pool): never add it to `agy_models`
+  in `agent/models.json`, which `delegate.py` enforces. agy `claude-sonnet-4-6` only in reviewer-base roles.
 - Never create `AGENTS.md` / `GEMINI.md` here: agy and Codex load them into every worker as rules.
 - The check command comes from `PROJECT.md`, never from a worker: it runs outside the sandbox, as you.
 - Git: no AI attribution in commits, pushes or PRs (no `Co-Authored-By: Claude`, no "Generated with Claude Code").

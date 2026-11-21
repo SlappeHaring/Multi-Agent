@@ -121,6 +121,9 @@ def to_worker(s):
         raise Fail(f"Worker '{s.strip()}': write agy:<model> or codex:<model>[:<effort>].", 2)
     if head == 'agy' and effort:
         raise Fail(f"Worker '{s.strip()}': agy models have no :<effort> (pick another agy model instead).", 2)
+    if head == 'agy' and model not in AGY_MODELS:   # keeps banned agy models (e.g. Opus) out of chains and --worker
+        raise Fail(f"Worker '{s.strip()}': unknown agy model. Known: {', '.join(AGY_MODELS)} "
+                   f"(a new one goes in agent/models.json agy_models first).", 2)
     if effort and effort not in CODEX_EFFORTS:
         raise Fail(f"Worker '{s.strip()}': effort must be one of {', '.join(CODEX_EFFORTS)}.", 2)
     return {'h': head, 'm': model, 'e': effort}
