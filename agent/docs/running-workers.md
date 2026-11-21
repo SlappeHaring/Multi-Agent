@@ -35,8 +35,8 @@ The basic command and the hard rules are in `CLAUDE.md`; all flags: `python agen
 Full result of any run: the `.worker/run-<id>.json` named in the summary (`.worker/last.json` is the latest).
 
 ## Private projects and Codex
-- `private:` in `PROJECT.md`: anything but `no` counts as private. Then only agy and Codex workers
-  (`private_ok` in `agent/models.json`).
+- `private:` in `PROJECT.md`: anything but `no` counts as private. Then `delegate.py` runs only the harnesses in
+  `private_ok` (`agent/models.json`). Today that is both harnesses, so it only bites once a new harness is added.
 - Before private code goes to Codex, "Improve the model for everyone" must be OFF in ChatGPT. Ask the user once;
   `SETUP.md` keeps the answer.
 - Codex workers are built from Codex's docs. Until the smoke test in `agent/setup/codex.md` has passed, check every

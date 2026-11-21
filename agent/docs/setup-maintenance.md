@@ -13,6 +13,13 @@ or signs in.
 - A model gets better/worse → `agent/MODELS.md` and the `models:` lines of the affected roles. A new model,
   provider or limit → `agent/models.json`. Rate models with `python agent/bench.py --workers <worker> ...`.
 
+## Editing delegate.py
+- The worker commands it builds: never agy `--dangerously-skip-permissions`, never agy `--mode plan` (agy runs with
+  `--mode accept-edits`). Codex keeps its shell off; a run that still ran one is reported as `denied: RAN A COMMAND`.
+- Secret paths are refused with exit 4 and denied to every worker: keep it that way.
+- agy model ids in role chains and `--worker` are not checked against `agy_models`, so the Opus ban in `CLAUDE.md`
+  is prose only.
+
 ## Tools and sign-ins
 - User installs a tool or signs in → run `python agent/check_setup.py` again.
 - `agy` or `codex` not found right after installing: the PATH is stale, tell the user to restart the app.
