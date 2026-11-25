@@ -82,7 +82,8 @@ per note: path + summary, best first), then read only that note. Browse the inde
 - Bad result: never the same worker a third time. Exit 7 with no progress → `debugger` (`--after` the builder run,
   `--include` the files) → a fresh `builderplus` run with its diagnosis in the task, or do it yourself.
 - Update the knowledge map only when something lasting changed (an API, architecture, a decision, a lesson).
-- Tell the user which roles/models did what and what you changed after review.
+- End-of-task reply: short. What was done (which roles/models, what you changed after review), errors if any, next
+  steps or ideas. No file-by-file recap, no repeating the diff.
 
 ## Keeping the setup up to date
 - New measurement or lesson about the setup → a new note in `agent/notes/` + one line in its `README.md`.
@@ -101,4 +102,6 @@ per note: path + summary, best first), then read only that note. Browse the inde
 - The check command runs outside the worker sandbox, as you: it comes from `PROJECT.md`, never from a worker.
 - `python3` if `python` is missing (also inside `check_one`). `agy` or `codex` not found right after installing:
   the PATH is stale, tell the user to restart the app.
+- Code mode (`CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1` in settings.json `env`) is off by default. If `SETUP.md` does not
+  say it is on, tell the user once how to turn it on (`agent/setup/claude.md`).
 - Never `--dangerously-skip-permissions`, never agy `--mode plan` for workers.

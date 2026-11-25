@@ -24,6 +24,9 @@ is trusted until Claude has checked it.
    ```
 2. Set up what you have (you don't need everything): see [agent/setup/README.md](agent/setup/README.md).
    No API keys: workers run through agy (Google AI Pro) and Codex (ChatGPT plan).
+   Also turn on Claude Code's **code mode** (off by default): add `"env": {"CLAUDE_CODE_EXPERIMENTAL_CODE_MODE": "1"}`
+   to `~/.claude/settings.json`, then restart. Claude then batches many reads/commands into one step: fewer
+   round-trips, fewer tokens. Details: [agent/setup/claude.md](agent/setup/claude.md).
 3. Write **[GOAL.md](GOAL.md)**: what you want, in your own words, with as much detail as you can.
 4. Open the folder in Claude Code and say "let's start". Claude then:
    - checks which worker tools work on your PC (writes `SETUP.md`) and asks a few questions about your plans;
@@ -129,6 +132,7 @@ Each pack says what a good goal should cover, how to check the work, how to spli
 Every step a model takes resends the whole conversation (the API has no memory), so each step is kept small:
 workers get only the tools their role needs, short rules, the files they need pasted in up front, and they only
 run their own check. On a test job this saved 38-59% of the tokens at the same quality.
+For the Lead, code mode (see step 2 above) does the same: many reads and commands per step instead of one each.
 
 ## The knowledge map
 

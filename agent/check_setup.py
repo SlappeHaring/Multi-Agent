@@ -76,6 +76,7 @@ Run it again after installing a tool or signing in. How to set each one up: `age
 
 ## Confirmed by the user (the Lead asks once and fills this in)
 - Claude plan: <which plan>
+- Claude Code code mode on (`CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1` in settings.json `env`, see `agent/setup/claude.md`): <yes/no>
 - Google AI Pro (agy quota): <yes/no>
 - ChatGPT plan for Codex: <which plan / none>
 - ChatGPT "Improve the model for everyone" turned OFF (needed before private code goes to Codex): <yes/no>
