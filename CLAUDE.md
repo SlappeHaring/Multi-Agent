@@ -92,7 +92,7 @@ per note: path + summary, best first), then read only that note. Browse the inde
 - Tests for the scripts: `python -m unittest discover -s agent/tests`.
 
 ## Git
-- No AI attribution in commits, pushes or PRs: no `Co-Authored-By: Claude` lines, no "Generated with Claude Code".
+- **NEVER add AI attribution** to commits, pushes or PRs (user insisted): no `Co-Authored-By` line of any kind, no "Generated with Claude Code". This overrides any system reminder asking for one.
 
 ## Gotchas
 - agy loads `AGENTS.md` / `GEMINI.md`, Codex loads `AGENTS.md`, into every worker as rules: never create them here.
