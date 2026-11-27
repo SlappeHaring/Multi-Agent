@@ -138,9 +138,10 @@ class Prompt(unittest.TestCase):
             p = d.build_prompt('Do X.', 'builder', 'builder', 'Role rule.', 'BASE RULES\n', proj, '- note', [f.name], None)
             self.assertTrue(p.startswith('BASE RULES\n\n## Your role: builder\nRole rule.\n'))
             self.assertIn('`python -m unittest`', p)
-            self.assertIn('- note\n\n---\n# YOUR TASK\n\nDo X.', p)
+            self.assertIn('- note\n\n## File: ', p)
             self.assertIn('## File: ' + f.name + '\n```\na = 1\nb = 2\n```', p)   # a builder gets no line numbers
-            self.assertTrue(p.endswith("only if the task needs them."))
+            self.assertTrue(p.endswith("only if the task needs them.\n\n---\n# YOUR TASK\n\nDo X."))   # task last: stable prefix caches
+            self.assertLess(p.index('## File: '), p.index('# YOUR TASK'))
             r = d.build_prompt('Do X.', 'reviewer', 'reviewer', '', 'R', proj, '', [f.name], None)
             self.assertIn('   1  a = 1\n   2  b = 2\n```', r)
         finally:

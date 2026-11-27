@@ -253,6 +253,17 @@ def score_debug(tmp, task, response):
     return 1 + why, [] if why else ['right place, cause not explained'], ''
 
 
+def cached_pct(res):
+    """Share of input tokens served from the provider's cache, or None.
+    Codex (OpenAI usage) counts cached tokens inside input_tokens: cache / input. For agy they are assumed to be
+    separate (cache / (input + cache)); check that against a real run before trusting the agy numbers."""
+    i, c = res.get('input_tokens'), res.get('cache_read_tokens')
+    if not isinstance(i, (int, float)) or not isinstance(c, (int, float)):
+        return None
+    total = i if str(res.get('worker', '')).startswith('codex') else i + c
+    return round(100 * c / total) if total > 0 else None
+
+
 def run_one(spec, task, timeout_sec=None):
     tmp = tempfile.mkdtemp(prefix='bench-')
     timeout_sec = timeout_sec or task.get('timeout', 900 if task.get('project') else 480)
@@ -275,7 +286,7 @@ def run_one(spec, task, timeout_sec=None):
             res = {'code': r.returncode, 'error': (r.stderr or r.stdout).strip()[-300:]}
         check = res.get('check') or {}
         row.update({'exit': delegate.LABELS.get(res.get('code'), res.get('code')), 'model': res.get('worker'), 'seconds': res.get('seconds'),
-                    'tokens_in': res.get('input_tokens'), 'tokens_out': res.get('output_tokens'),
+                    'tokens_in': res.get('input_tokens'), 'cached_pct': cached_pct(res), 'tokens_out': res.get('output_tokens'),
                     'own_check': 'pass' if check.get('passed') else 'fail' if 'passed' in check else '-',
                     'fix_rounds': check.get('fix_rounds', 0), 'scope': len(res.get('files_outside') or []),
                     'error': res.get('error') or ''})
@@ -288,7 +299,7 @@ def run_one(spec, task, timeout_sec=None):
 def table(rows):
     cols = [('worker', 'Worker'), ('task', 'Task'), ('level', 'Level'), ('score', 'Score'), ('note', 'Kept / false'),
             ('scope', 'Outside --files'), ('exit', 'Result'), ('own_check', 'Own check'), ('fix_rounds', 'Fix rounds'),
-            ('seconds', 'Seconds'), ('tokens_in', 'Tokens in'), ('tokens_out', 'Tokens out')]
+            ('seconds', 'Seconds'), ('tokens_in', 'Tokens in'), ('cached_pct', 'Cached %'), ('tokens_out', 'Tokens out')]
     out = ['| ' + ' | '.join(h for _, h in cols) + ' |', '|' + '---|' * len(cols)]
     for r in rows:
         r = dict(r, score=f"{r['passed']}/{r['tests']}")

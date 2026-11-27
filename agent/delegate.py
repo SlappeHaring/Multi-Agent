@@ -239,12 +239,17 @@ def retry_wait(error):
 
 
 def build_prompt(task, base, role, role_body, rules, proj, notes, includes, conversation, check=None):
+    """Order: rules -> role -> project notes -> included files -> task. The stable part comes first so the
+    provider's prompt cache can reuse it across runs; the task (unique per run) and a reviewer's check output go last."""
+    head, tail = '', ''
     if not conversation:
         if role_body:
             rules += f'\n## Your role: {role}\n{role_body}\n'
+        how = ''
         if base == 'reviewer' and check and not check.get('skipped'):
-            how = (f"Run no commands. The Lead's script just ran the check: {check_text(check)}\n"
-                   f"Output (last lines):\n```\n{check['output']}\n```")
+            how = "Run no commands. The Lead's script just ran the check (result below, with your task)."
+            tail = (f"The Lead's script just ran the check: {check_text(check)}\n"
+                    f"Output (last lines):\n```\n{check['output']}\n```\n\n")
         elif base in ('builder', 'tester') and proj['check_one']:
             how = ("Run no commands. When you are done, the Lead's script runs the check on your part "
                    f"(`{proj['check_one']}`). If it fails you get the output to fix it.")
@@ -252,17 +257,21 @@ def build_prompt(task, base, role, role_body, rules, proj, notes, includes, conv
             how = 'This project has no check command: run no commands. Re-read your files against the spec instead.'
         else:
             how = 'Run no commands.'
-        task = rules + f"\n---\n# PROJECT\n{how}{chr(10) + notes if notes else ''}\n\n---\n# YOUR TASK\n\n" + task
+        head = rules + f"\n---\n# PROJECT\n{how}{chr(10) + notes if notes else ''}"
+        tail = "\n\n---\n# YOUR TASK\n\n" + tail + task
+    else:
+        tail = task
+    files = ''
     for f in includes:   # line numbers only for a reviewer (it quotes lines); they cost ~12% more tokens on every call
         text = read_text(f).rstrip('\n')
         if base == 'reviewer':
             body = '\n'.join(f'{n:>4}  {line}' for n, line in enumerate(text.splitlines(), 1))
-            task += f'\n\n## File: {f} (line numbers added; do not copy them)\n```\n{body}\n```'
+            files += f'\n\n## File: {f} (line numbers added; do not copy them)\n```\n{body}\n```'
         else:
-            task += f'\n\n## File: {f}\n```\n{text}\n```'
+            files += f'\n\n## File: {f}\n```\n{text}\n```'
     if includes:
-        task += "\n\nThe files above are current. Don't re-read them; read others only if the task needs them."
-    return task
+        files += "\n\nThe files above are current. Don't re-read them; read others only if the task needs them."
+    return head + files + tail
 
 
 def git_snapshot(root):
