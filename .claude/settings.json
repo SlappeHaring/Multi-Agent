@@ -1,14 +1,60 @@
 {
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "env": {
+    "CLAUDE_CODE_EXPERIMENTAL_CODE_MODE": "1"
+  },
+  "attribution": {
+    "commit": "",
+    "pr": "",
+    "sessionUrl": false
+  },
   "permissions": {
     "allow": [
       "Bash(python agent/delegate.py:*)",
       "Bash(python agent/check_setup.py:*)",
-      "Bash(python agent/bench.py:*)",
+      "Bash(python agent/check_docs.py:*)",
       "Bash(python -m unittest discover -s agent/tests:*)",
       "PowerShell(python agent/delegate.py:*)",
       "PowerShell(python agent/check_setup.py:*)",
-      "PowerShell(python agent/bench.py:*)",
+      "PowerShell(python agent/check_docs.py:*)",
       "PowerShell(python -m unittest discover -s agent/tests:*)"
+    ],
+    "ask": [
+      "Bash(python agent/bench.py:*)",
+      "PowerShell(python agent/bench.py:*)"
+    ],
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(**/*.pem)",
+      "Read(**/*.key)",
+      "Read(**/id_rsa*)",
+      "Read(**/id_ed25519*)",
+      "Read(**/credentials.json)"
+    ]
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|clear|compact",
+        "hooks": [
+          { "type": "command", "command": "python", "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/session_start.py"] }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          { "type": "command", "command": "python", "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/guard_files.py"] }
+        ]
+      },
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          { "type": "command", "command": "python", "args": ["${CLAUDE_PROJECT_DIR}/.claude/hooks/guard_commit.py"] }
+        ]
+      }
     ]
   }
 }

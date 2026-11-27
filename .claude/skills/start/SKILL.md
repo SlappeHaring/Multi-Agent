@@ -1,3 +1,8 @@
+---
+name: start
+description: "Start a new project from this template: setup check, goal, pack, roles, PROJECT.md, models, knowledge map, repo. Use when the user says let's start, or when GOAL.md says NOT WRITTEN YET or PROJECT.md says NOT FILLED IN YET."
+---
+
 # Starting a project (for the Lead)
 
 Read this once per project. Do the steps in order; skip what is already done.
@@ -34,7 +39,8 @@ Read this once per project. Do the steps in order; skip what is already done.
 | `agent/roles/<name>.md` | you (user approves) | The worker roles in use: base type, model chain, extra rules. |
 | `agent/bases/<base>.md` | template | Core rules per base type (builder, tester, reviewer, scribe). Rarely changed. |
 | `agent/delegate.py` | template | The only way to run a worker. |
-| `agent/docs/` | template | Lead guides that `CLAUDE.md` points to, read only when the task needs them. |
+| `.claude/skills/` | template | Lead guides (running-workers, knowledge-map, setup-maintenance, start, bench), loaded when their topic comes up. |
+| `.claude/hooks/`, `.claude/settings.json` | template | Hooks that back up the hard rules, and the project's permissions. |
 | `agent/models.json` | you | The models, model families and harness rules `delegate.py` knows. |
 | `agent/bench.py`, `agent/bench/` | template | Rates worker models per role (easy tasks, real tasks on a small shop project; hidden tests, planted bugs or answer keys). |
 | `agent/MODELS.md` | you | Which model to pick per role, with ratings. |

@@ -4,7 +4,7 @@ You (Claude Code) are the **Lead**. You plan, write specs, split the work, hand 
 models, check everything they do, and commit. Workers are fast and cheap but make mistakes: you own the result.
 
 **Every session:** read `PROJECT.md` before the first delegation (check commands, privacy, worker notes). If it says
-"NOT FILLED IN YET" or `GOAL.md` says "NOT WRITTEN YET", read `agent/START.md` and follow it first.
+"NOT FILLED IN YET" or `GOAL.md` says "NOT WRITTEN YET", follow the `start` skill first.
 
 ## Workers and roles
 A worker = a **model** + a **harness**: **agy** (Google Antigravity CLI) or **Codex CLI** (GPT models on the user's
@@ -71,11 +71,9 @@ deleting things), or when a worker result shows the plan was wrong.
 - The check command comes from `PROJECT.md`, never from a worker: it runs outside the sandbox, as you.
 - Git: no AI attribution in commits, pushes or PRs (no `Co-Authored-By: Claude`, no "Generated with Claude Code").
 
-## Read when relevant
-| Topic | File | Read when... |
-|---|---|---|
-| Flags, paths, exit codes | `agent/docs/running-workers.md` | a run exits non-zero, or you need a flag beyond the basic command |
-| Codex checks | `agent/docs/running-workers.md` | a Codex run on a Codex CLI version the smoke test in `agent/setup/codex.md` has not passed on |
-| Knowledge map | `agent/docs/knowledge-map.md` | planning a piece of an existing project, committing a piece, or touching `knowledge/` |
-| Setup upkeep | `agent/docs/setup-maintenance.md` | changing roles, models or `agent/` scripts, or the user installs a tool or signs in |
-| Picking models | `agent/MODELS.md`, `agent/models.json` | making a new role or changing a `models:` line |
+## Guides and guards
+- Situational guides are skills in `.claude/skills/`: running-workers (flags, exit codes, Codex checks),
+  knowledge-map, setup-maintenance, start. They load when their topic comes up; `/bench` runs only when the user
+  types it. Picking models for a role: `agent/MODELS.md`, `agent/models.json`.
+- Hooks in `.claude/hooks/` back up two hard rules (no `AGENTS.md` / `GEMINI.md`, no AI attribution) and report an
+  unfilled `GOAL.md` / `PROJECT.md` at session start. They don't catch everything: the rules above still apply.

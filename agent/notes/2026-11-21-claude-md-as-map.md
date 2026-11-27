@@ -1,7 +1,7 @@
 # CLAUDE.md as a map (2026-11-21)
 > CLAUDE.md 8,573 → 5,291 characters (104 → 69 lines): situational guides moved to agent/docs/ behind a "Read when" table; hard rules stay inline.
 
-Back to [Notes](README.md).
+Back to [Notes](README.md). Later: the guides moved again, to skills ([2026-11-27](2026-11-27-claude-native-skills-and-hooks.md)).
 
 - Why: CLAUDE.md is in context for every message. Rules needed only for some tasks cost context and dilute the
   rules that matter every time.

@@ -1,6 +1,10 @@
+---
+name: running-workers
+description: "Flags, paths, secrets and exit codes for agent/delegate.py, plus Codex and private-project rules. Use when a delegate.py run exits non-zero, a run summary looks odd, you need a flag beyond the basic command, or a Codex run happens before the smoke test in agent/setup/codex.md has passed."
+---
+
 # Running workers: flags, paths, exit codes
 
-Read when: a run exits non-zero, you need a flag beyond the basic command, or a run's summary looks odd.
 The basic command and the hard rules are in `CLAUDE.md`; all flags: `python agent/delegate.py --help`.
 
 ## Flags

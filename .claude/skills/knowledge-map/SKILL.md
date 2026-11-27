@@ -1,6 +1,9 @@
-# Knowledge map workflow
+---
+name: knowledge-map
+description: "How to find, use and update the notes in knowledge/ (system, finding and decision notes) and run check_docs.py. Use when planning a piece of an existing project, before committing a piece, or when touching knowledge/."
+---
 
-Read when: planning a piece of an existing project, committing a piece, or touching `knowledge/`.
+# Knowledge map workflow
 
 `knowledge/` holds small linked notes instead of reading the codebase (see `knowledge/README.md`).
 

@@ -24,9 +24,8 @@ is trusted until Claude has checked it.
    ```
 2. Set up what you have (you don't need everything): see [agent/setup/README.md](agent/setup/README.md).
    No API keys: workers run through agy (Google AI Pro) and Codex (ChatGPT plan).
-   Also turn on Claude Code's **code mode** (off by default): add `"env": {"CLAUDE_CODE_EXPERIMENTAL_CODE_MODE": "1"}`
-   to `~/.claude/settings.json`, then restart. Claude then batches many reads/commands into one step: fewer
-   round-trips, fewer tokens. Details: [agent/setup/claude.md](agent/setup/claude.md).
+   Claude Code's **code mode** is already on for this folder (`.claude/settings.json`): Claude batches many
+   reads/commands into one step, so fewer round-trips and fewer tokens. Details: [agent/setup/claude.md](agent/setup/claude.md).
 3. Write **[GOAL.md](GOAL.md)**: what you want, in your own words, with as much detail as you can.
 4. Open the folder in Claude Code and say "let's start". Claude then:
    - checks which worker tools work on your PC (writes `SETUP.md`) and asks a few questions about your plans;
@@ -150,15 +149,15 @@ included), and `grep -rh "^> " knowledge` prints the whole map in one screen.
 | `GOAL.md` | **You write this:** what you want. |
 | `PROJECT.md` | Claude fills this in: settings and notes for this project. |
 | `SETUP.md` | Made by `agent/check_setup.py`: what works on your PC (not committed). |
-| `CLAUDE.md` | The rulebook Claude reads at the start of every session: the rules for every task, plus a table of what to read when. |
-| `agent/docs/` | The longer guides `CLAUDE.md` points to (worker flags and exit codes, knowledge map, setup upkeep), read only when needed. |
+| `CLAUDE.md` | The rulebook Claude reads at the start of every session: the rules for every task. |
+| `.claude/skills/` | The longer guides Claude loads only when their topic comes up (worker flags and exit codes, knowledge map, setup upkeep, starting a project). `/bench` rates models when you type it. |
+| `.claude/hooks/`, `.claude/settings.json` | Project settings for Claude Code: which commands run without asking, no AI attribution, and hooks that block an `AGENTS.md` / `GEMINI.md` file or an AI-attribution commit, and say at session start whether `GOAL.md` / `PROJECT.md` still need filling in. |
 | `agent/roles/` | The roles in use in this project. |
 | `agent/bases/` | The core rules for each base type. |
 | `agent/delegate.py` | Runs a worker. `agent/check_setup.py` checks your setup. |
 | `agent/MODELS.md` | Which model to pick per role, with ratings. `agent/LIMITS.md`: cost and limits per tool. |
 | `agent/models.json` | The models, model families and harness rules `delegate.py` knows. |
 | `agent/bench.py` | Rates your own models per role: easy tasks and real ones on a small shop project (`agent/bench/_projects/`), scored with hidden tests, planted bugs or answer keys the worker never sees. |
-| `agent/START.md` | The steps Claude follows at the start of a project. |
 | `agent/notes/` | Measurements and lessons about the setup itself, one small note each. |
 | `knowledge/` | The project's knowledge map: one small note per part, lesson or decision (see below). |
 | `agent/check_docs.py` | Checks the notes (broken links, notes nobody links to, file paths that no longer exist); `--find <words>` searches them. |

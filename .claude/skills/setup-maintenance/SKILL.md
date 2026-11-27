@@ -1,7 +1,9 @@
-# Keeping the setup up to date
+---
+name: setup-maintenance
+description: "Keeping the multi-agent setup itself up to date: role files, model chains, agent/MODELS.md, agent/models.json, editing delegate.py, tool installs and sign-ins, setup notes and script tests. Use when changing roles or models, editing scripts in agent/, picking models for a new role, or after the user installs a tool or signs in."
+---
 
-Read when: changing roles, models, `agent/models.json`, the scripts in `agent/`, or after the user installs a tool
-or signs in.
+# Keeping the setup up to date
 
 ## Roles and models
 - A role is `agent/roles/<name>.md`: `base` (builder | tester | reviewer | scribe), `models` (the chain of
@@ -24,8 +26,14 @@ or signs in.
 - User installs a tool or signs in → run `python agent/check_setup.py` again.
 - `agy` or `codex` not found right after installing: the PATH is stale, tell the user to restart the app.
 - `python3` if `python` is missing (also inside `check_one`).
-- Code mode (`CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1` in settings.json `env`) is off by default. If `SETUP.md` does not
-  say it is on, tell the user once how to turn it on (`agent/setup/claude.md`).
+- Code mode (`CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1`) is on in this project's `.claude/settings.json` `env`. It is
+  experimental: if it misbehaves, remove that line (`agent/setup/claude.md`).
+
+## Hooks and project settings
+- `.claude/settings.json`: permissions (allow / ask / deny), attribution off, code mode, hooks. Shared with
+  everyone who clones the template: keep personal settings in `.claude/settings.local.json`.
+- `.claude/hooks/*.py` read the hook JSON on stdin; exit 2 blocks the call and shows stderr to Claude. They run with
+  `python` (exec form, no shell). Tests: `agent/tests/test_hooks.py`. Changes take effect in a new session.
 
 ## Lessons and tests
 - New measurement or lesson about the setup → a new note in `agent/notes/` + one line in its `README.md`.

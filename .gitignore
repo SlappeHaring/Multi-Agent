@@ -3,3 +3,4 @@
 SETUP.md
 __pycache__/
 .obsidian
+.claude/settings.local.json

@@ -29,3 +29,4 @@ Not here: rules for the Lead or workers (`CLAUDE.md`, `agent/bases/`, `agent/rol
 - [Shopkeeper benchmark: real tasks per role (2026-11-17)](2026-11-17-shopkeeper-benchmark.md): Seven real tasks on a shop project; made harder after Flash Low scored 55/57: now Low 58/68, Medium 62/68 (tester separates them).
 - [Codex smoke test and benchmark (2026-11-18)](2026-11-18-codex-smoke-test-and-bench.md): Smoke tests pass; Codex workers cannot read files (only --include); best on tester/security, fail debug and tasks needing unpasted files.
 - [CLAUDE.md as a map (2026-11-21)](2026-11-21-claude-md-as-map.md): CLAUDE.md 104 → 69 lines; situational guides moved to agent/docs/ behind a "Read when" table, hard rules inline.
+- [Guides as skills, hard rules backed by hooks (2026-11-27)](2026-11-27-claude-native-skills-and-hooks.md): agent/docs/ and START.md moved to .claude/skills/; hooks block AGENTS.md/GEMINI.md and AI attribution, report unfinished setup; bench.py now asks.
