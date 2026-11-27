@@ -1,7 +1,7 @@
 {
   "_about": "Read by delegate.py, check_setup.py and bench.py. Two harnesses: agy (Google Antigravity CLI) and codex (OpenAI Codex CLI, ChatGPT plan). A worker is agy:<model> or codex:<model>[:<effort>].",
 
-  "agy_models": ["gemini-3.8-flash-low", "gemini-3.8-flash-medium", "gemini-3.8-flash-high", "gpt-oss-120b-medium", "claude-sonnet-4-6"],
+  "agy_models": ["gemini-3.8-flash-low", "gemini-3.8-flash-medium", "gemini-3.8-flash-high", "gpt-oss-120b-medium", "claude-sonnet-4-6", "claude-opus-4-6-thinking"],
 
   "codex_models": {
     "_about": "Known Codex models (the list your plan offers changes: see ~/.codex/models_cache.json). Any model id works in a chain; this list is for people.",

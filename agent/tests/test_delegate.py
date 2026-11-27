@@ -72,7 +72,7 @@ class ParseFiles(unittest.TestCase):
                              {'h': 'codex', 'm': 'gpt-5.6-luna', 'e': 'low'}])
         self.assertEqual(d.worker_name(c[2]), 'codex gpt-5.6-luna (low)')
         for bad in ('nvidia', 'openrouter:a/b:free', 'codex:', 'codex:m:turbo', 'agy:m:low',
-                    'agy:claude-opus-4-6-thinking', 'agy:gemini-9-typo'):
+                    'agy:gemini-9-typo'):
             with self.assertRaises(d.Fail, msg=bad) as e:
                 d.to_worker(bad)
             self.assertEqual(e.exception.code, 2)

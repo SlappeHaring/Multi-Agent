@@ -20,6 +20,7 @@ Cost and limits: `LIMITS.md`.
 | `agy:claude-sonnet-4-6` | claude | Every checking role: reviewer, security, safety, fact-check | T (fewest false findings) |
 | `agy:gpt-oss-120b-medium` | gpt | Checklist reviews only, last fallback | T (makes things up otherwise) |
 | `codex:gpt-6-luna` | gpt | Fast GPT: tester, builder/scribe fallback | R, U |
+| `agy:claude-opus-4-6-thinking` | claude | Strongest worker: builderplus and debugger first pick (own agy pool, separate from flash) | not benchmarked yet |
 | `codex:gpt-6.1-sol` | gpt | Coding and writing: builderplus, writer, designer, scripter | R, U |
 | `codex:gpt-6-astra` | gpt | Complex coding and reasoning: hardest pieces, debugger, balance, security fallback | R, U |
 | `codex:gpt-6.1-terra` | gpt | Images: visual-reviewer (screenshots) | R, U |
@@ -28,15 +29,15 @@ In the model cache but not in the user's Codex picker (2026-11-17): `gpt-6.2-sol
 plan offers them before using them. Legacy, not used: `gpt-6-sol`, `gpt-5.6-*`.
 
 ## Pick order per role
-| Role | Base | #1 | #2 | #3 |
-|---|---|---|---|---|
+| Role | Base | #1 | #2 | #3 | #4 |
+|---|---|---|---|---|---|
 | Lead | - | Claude Opus 5.5 (T) | | |
 | builder | builder | `agy:gemini-3.8-flash-low` | `codex:gpt-6-luna:low` | |
-| builderplus | builder | `codex:gpt-6.1-sol:medium` | `agy:gemini-3.8-flash-medium` | `codex:gpt-6-astra:high` |
+| builderplus | builder | `agy:claude-opus-4-6-thinking` | `codex:gpt-6.1-sol:medium` | `agy:gemini-3.8-flash-medium` | `codex:gpt-6-astra:high` |
 | tester | tester | `codex:gpt-6-astra:high` | `codex:gpt-6.1-sol:medium` | `agy:gemini-3.8-flash-medium` |
 | reviewer | reviewer | `codex:gpt-6-astra:high` | `agy:claude-sonnet-4-6` | `agy:gpt-oss-120b-medium` |
 | scribe | scribe | `agy:gemini-3.8-flash-low` | `codex:gpt-6-luna:low` | |
-| debugger | reviewer | `agy:gemini-3.8-flash-medium` | `agy:claude-sonnet-4-6` | `codex:gpt-6-astra:high` |
+| debugger | reviewer | `agy:claude-opus-4-6-thinking` | `agy:gemini-3.8-flash-medium` | `agy:claude-sonnet-4-6` | `codex:gpt-6-astra:high` |
 | mapper | scribe | `agy:gemini-3.8-flash-medium` | `codex:gpt-6.1-sol:low` | |
 | security-reviewer (software) | reviewer | `codex:gpt-6-astra:high` | `agy:claude-sonnet-4-6` | |
 | visual-reviewer (software) | reviewer | `codex:gpt-6.1-terra:medium` | `agy:claude-sonnet-4-6` | |
@@ -56,6 +57,8 @@ security-reviewer reordered by the shopkeeper benchmark. Codex workers cannot re
 the debugger, which must follow a cause across files, starts on agy; builderplus starts on Codex sol
 (user's choice: its refactor 0/14 was a stop on an unclear spec, 14/14 on re-run; give it every file with `--include`); roles that get everything pasted in
 (tester, reviewer, security) start on Codex astra. Claude Sonnet is not benchmarked yet.
+2026-11-27: agy `claude-opus-4-6-thinking` allowed again (user's choice: it has its own agy pool, not shared with
+flash) and put first for builderplus and debugger. Not benchmarked yet.
 
 ### Private (`private: yes` in PROJECT.md)
 agy and Codex both allowed (`private_ok` in `models.json`), with "Improve the model for everyone" OFF in ChatGPT.
@@ -64,7 +67,6 @@ agy and Codex both allowed (`private_ok` in `models.json`), with "Improve the mo
 | Model | Where | Why |
 |---|---|---|
 | `gemini-3.8-flash-high` | agy | Overthinks: 50k+ thinking tokens, 9 min timeouts |
-| `claude-opus-4-6-thinking` | agy | Duplicates the Lead and burns the agy pool |
 
 Removed 2026-11-17: the API workers (NVIDIA, Gemini API, OpenRouter, OpenAI through Copilot CLI). Their measurements
 stay in `agent/notes/`.
