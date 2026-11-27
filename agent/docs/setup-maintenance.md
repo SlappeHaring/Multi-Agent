@@ -24,6 +24,8 @@ or signs in.
 - User installs a tool or signs in → run `python agent/check_setup.py` again.
 - `agy` or `codex` not found right after installing: the PATH is stale, tell the user to restart the app.
 - `python3` if `python` is missing (also inside `check_one`).
+- Code mode (`CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=1` in settings.json `env`) is off by default. If `SETUP.md` does not
+  say it is on, tell the user once how to turn it on (`agent/setup/claude.md`).
 
 ## Lessons and tests
 - New measurement or lesson about the setup → a new note in `agent/notes/` + one line in its `README.md`.
