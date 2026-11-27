@@ -21,6 +21,13 @@
     "gpt-": "gpt"
   },
 
+  "caps": {
+    "_about": "Workers running at once in this project (delegate.py refuses a new run past a cap, exit 8). total = all harnesses together.",
+    "total": 3,
+    "agy": 2,
+    "codex": 1
+  },
+
   "private_ok": ["agy", "codex"],
 
   "default_models": {

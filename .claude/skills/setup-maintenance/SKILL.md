@@ -33,7 +33,17 @@ description: "Keeping the multi-agent setup itself up to date: role files, model
 - `.claude/settings.json`: permissions (allow / ask / deny), attribution off, code mode, hooks. Shared with
   everyone who clones the template: keep personal settings in `.claude/settings.local.json`.
 - `.claude/hooks/*.py` read the hook JSON on stdin; exit 2 blocks the call and shows stderr to Claude. They run with
-  `python` (exec form, no shell). Tests: `agent/tests/test_hooks.py`. Changes take effect in a new session.
+  `python` (exec form, no shell). Changes take effect in a new session.
+  - `guard_files.py` (Write|Edit): no `AGENTS.md` / `GEMINI.md`.
+  - `guard_shell.py` (Bash|PowerShell): attribution in commits/PRs (also `-F` / `--body-file` files),
+    `check_docs.py` before `git commit`, `--files` on `delegate.py` runs (reviewer-base roles exempt), no shell
+    command creating `AGENTS.md` / `GEMINI.md`.
+  - `session_start.py`: reports unfilled `GOAL.md` / `PROJECT.md` / missing `SETUP.md`.
+- Git hook: `agent/githooks/commit-msg` (+ `commit_msg.py`, same pattern as `guard_shell.py`) refuses attribution
+  in every commit, the user's too. `check_setup.py` sets `core.hooksPath` to `agent/githooks` when it is unset,
+  and never overrides another value. `.gitattributes` keeps the shell script LF.
+- Worker cap and file locks live in `delegate.py` (caps in `agent/models.json`), not in a hook.
+- Tests: `agent/tests/test_hooks.py` (hooks, git hook), `agent/tests/test_delegate.py` (`Locks`).
 
 ## Lessons and tests
 - New measurement or lesson about the setup → a new note in `agent/notes/` + one line in its `README.md`.

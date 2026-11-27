@@ -35,6 +35,15 @@ The basic command and the hard rules are in `CLAUDE.md`; all flags: `python agen
 | 5 | empty answer | Retry once with another worker, or do it yourself. |
 | 6 | worker error / quota / none available | Check `SETUP.md` and `agent/LIMITS.md`; try another role or worker. |
 | 7 | check still failing | No progress → `debugger`, then a fresh `builderplus` or do it yourself (see `CLAUDE.md`). |
+| 8 | busy: worker cap reached, or `--files` overlap a running worker's | Wait for that run to finish (the message names it), or split the files. |
+
+## Locks (worker cap and file overlap)
+- Each run holds `.worker/locks/<run id>.json` (pid, role, harness, `--files`) while it works, and removes it at
+  the end, also on an error. A lock whose process is gone (or older than a day) counts as stale and is removed.
+- Caps: `caps` in `agent/models.json` (total 3, agy 2, codex 1). A full harness is skipped in a role's chain; a
+  forced `--worker` / `--model` on a full harness is refused.
+- Overlap: paths or globs that may name the same file (`src/*.py` vs `src/shop.py`, a folder vs a file in it).
+  Runs without `--files` can't be checked: the shell hook refuses them, except reviewer-base roles.
 
 Full result of any run: the `.worker/run-<id>.json` named in the summary (`.worker/last.json` is the latest).
 
@@ -45,4 +54,4 @@ Full result of any run: the `.worker/run-<id>.json` named in the summary (`.work
   `SETUP.md` keeps the answer.
 - Codex workers are built from Codex's docs. Until the smoke test in `agent/setup/codex.md` has passed, check every
   Codex run by hand (files, `denied:`, report).
-- Codex uses the user's ChatGPT plan limits: at most 1 Codex worker at a time.
+- Codex uses the user's ChatGPT plan limits: at most 1 Codex worker at a time (`delegate.py` enforces it).

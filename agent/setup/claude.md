@@ -9,8 +9,10 @@
 - Runs `delegate.py`, `check_setup.py`, `check_docs.py` and the script tests without asking; asks before
   `bench.py` (it spends worker quota); never reads `.env`, key or credential files.
 - No AI attribution on commits or PRs.
-- Hooks: block an `AGENTS.md` / `GEMINI.md` file or an AI-attribution commit, and say at session start what is
-  still to set up.
+- Hooks: block an `AGENTS.md` / `GEMINI.md` file, an AI-attribution commit, a commit while
+  `agent/check_docs.py` fails, and a worker run without `--files`; say at session start what is still to set up.
+- Git hook (`agent/githooks/commit-msg`): refuses AI attribution in every commit, yours too.
+  `python agent/check_setup.py` turns it on (`git config core.hooksPath agent/githooks`).
 - Personal changes go in `.claude/settings.local.json` (git-ignored by Claude Code), not in this file.
 
 ## Code mode (on in this project)

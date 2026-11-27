@@ -20,7 +20,9 @@ workers are denied reading or writing the secret files this script finds in the 
 --files names what the task may change: with workers in parallel, each run then reports only its own files.
 Output: a short summary (full JSON saved in .worker/run-<id>.json and .worker/last.json); --json prints the JSON instead.
 Exit: 0 ok, 2 bad input, 3 timeout (check git status: files often exist), 4 blocked, 5 empty, 6 worker error,
-7 check failed.
+7 check failed, 8 busy (worker cap reached, or --files overlap a running worker's --files).
+Locks: each run holds .worker/locks/<run id>.json while it works. At most caps.total workers at once and caps.<harness>
+per harness (agent/models.json); a run whose --files overlap a running worker's --files is refused.
 Project settings (check commands, worker notes) come from PROJECT.md. Standard library only.
 """
 import argparse
@@ -48,6 +50,9 @@ AGY_MODELS = CONFIG['agy_models']
 CODEX_EFFORTS = CONFIG['codex_efforts']
 FAMILIES = _plain(CONFIG['families'])                  # model id prefix -> family
 PRIVATE_OK = CONFIG['private_ok']                      # harnesses a private project may use
+CAPS = {'total': 3, 'agy': 2, 'codex': 1, **_plain(CONFIG.get('caps') or {})}   # workers at once
+LOCK_DIR = Path('.worker') / 'locks'
+LOCK_MAX_AGE = 24 * 3600   # a lock older than this is stale even if its pid is alive again (pid reuse)
 HARNESSES = ('agy', 'codex')
 BASES = ('builder', 'tester', 'reviewer', 'scribe')
 DEFAULT_MODELS = _plain(CONFIG['default_models'])      # used when a role file has no models: line
@@ -608,6 +613,135 @@ def parse_args(argv):
     return ap.parse_args(argv)
 
 
+# Locks: the worker cap and "never two workers on the same files", across parallel delegate.py runs.
+def pid_alive(pid):
+    if pid == os.getpid():
+        return True
+    if pid <= 0:
+        return False
+    if IS_WIN:   # os.kill(pid, 0) would terminate the process on Windows
+        import ctypes
+        k32 = ctypes.WinDLL('kernel32', use_last_error=True)
+        h = k32.OpenProcess(0x1000, False, pid)   # PROCESS_QUERY_LIMITED_INFORMATION
+        if not h:
+            return ctypes.get_last_error() == 5   # access denied: it exists
+        code = ctypes.c_ulong()
+        ok = k32.GetExitCodeProcess(h, ctypes.byref(code))
+        k32.CloseHandle(h)
+        return bool(ok) and code.value == 259   # STILL_ACTIVE
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    return True
+
+
+def active_locks(root):
+    """Locks of runs still working; stale ones (dead pid, too old, unreadable) are removed."""
+    out = []
+    for f in sorted((root / LOCK_DIR).glob('*.json')):
+        try:
+            lock = json.loads(f.read_text(encoding='utf-8'))
+            alive = pid_alive(int(lock.get('pid') or 0)) and time.time() - float(lock.get('started') or 0) < LOCK_MAX_AGE
+        except (OSError, ValueError, TypeError, AttributeError):
+            alive, lock = False, {}
+        if alive:
+            out.append(lock)
+        else:
+            try:
+                f.unlink()
+            except OSError:
+                pass
+    return out
+
+
+def paths_overlap(a, b):
+    """Two --files entries (paths or globs, project-relative) that may name the same file."""
+    a, b = (re.sub(r'^\./', '', p.replace('\\', '/')).rstrip('/') for p in (a, b))
+    return (a == b or fnmatch.fnmatchcase(a, b) or fnmatch.fnmatchcase(b, a)
+            or a.startswith(b + '/') or b.startswith(a + '/'))
+
+
+def harness_full(h, locks):
+    return sum(1 for l in locks if l.get('harness') == h) >= int(CAPS.get(h, CAPS['total']))
+
+
+class Mutex:
+    """A short exclusive section around reading the locks and writing our own (two runs starting at once)."""
+    def __init__(self, root):
+        self.path = root / LOCK_DIR / '.mutex'
+
+    def __enter__(self):
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        for _ in range(100):
+            try:
+                os.close(os.open(str(self.path), os.O_CREAT | os.O_EXCL | os.O_WRONLY))
+                return self
+            except FileExistsError:
+                try:
+                    if time.time() - self.path.stat().st_mtime > 30:   # left by a killed run
+                        self.path.unlink()
+                        continue
+                except OSError:
+                    pass
+                time.sleep(0.1)
+        raise Fail('.worker/locks/.mutex stays taken: another delegate.py is starting. Retry in a moment.', 8)
+
+    def __exit__(self, *exc):
+        try:
+            self.path.unlink()
+        except OSError:
+            pass
+
+
+def write_lock(lock, data, w):
+    data.update({'harness': w['h'], 'worker': worker_name(w)})
+    lock.write_text(json.dumps(data), encoding='utf-8')
+
+
+def take_lock(root, run_id, role, files, chain, forced):
+    """-> (the chain without workers on a full harness, our lock file). Exit 8: cap reached or --files overlap."""
+    with Mutex(root):
+        locks = active_locks(root)
+        running = '; '.join(f"{l.get('id')} {l.get('role')} via {l.get('worker')}" for l in locks)
+        if len(locks) >= int(CAPS['total']):
+            raise Fail(f"{len(locks)} workers are already running (cap {CAPS['total']}, agent/models.json): {running}. "
+                       'Wait for one to finish.', 8)
+        for l in locks:
+            for f in files:
+                hit = [g for g in l.get('files') or [] if paths_overlap(f, g)]
+                if hit:
+                    raise Fail(f"--files '{f}' overlaps run {l.get('id')} ({l.get('role')}), still working on "
+                               f"{', '.join(hit)}. Never two workers on the same files: wait for it, or split the work.", 8)
+        free = [w for w in chain if not harness_full(w['h'], locks)]
+        if not free:
+            caps = ', '.join(f"{h} {CAPS.get(h)}" for h in sorted({w['h'] for w in chain}))
+            raise Fail(f"Every harness this run may use is at its cap ({caps}): {running}. Wait for one to finish"
+                       + ('.' if forced else ', or use a role on another harness.'), 8)
+        lock = root / LOCK_DIR / f'{run_id}.json'
+        write_lock(lock, {'id': run_id, 'pid': os.getpid(), 'role': role, 'files': files, 'started': time.time()}, free[0])
+        return free, lock
+
+
+def switch_lock(root, lock, w):
+    """Moving on to the next worker in the chain: False when its harness is at its cap now."""
+    with Mutex(root):
+        others = [l for l in active_locks(root) if l.get('id') != lock.stem]
+        if harness_full(w['h'], others):
+            return False
+        write_lock(lock, json.loads(lock.read_text(encoding='utf-8')), w)
+        return True
+
+
+def release_lock(lock):
+    try:
+        lock.unlink()
+    except OSError:
+        pass
+
+
 def builder_family(after):
     """--after <run id | run file | lead> -> the family of the model that made the work ('' for the Lead)."""
     if after.strip().lower() == 'lead':
@@ -698,89 +832,102 @@ def main(argv=None):
     ctx.args, ctx.task, ctx.base, ctx.proj = a, task, base, proj
     ctx.secrets = secret_files(ROOT)   # denied to the worker by exact path
 
-    # Run the chain: busy/quota error -> retry once if the wait is short -> next worker.
-    before = git_snapshot(ROOT)
-    start = time.monotonic()
-    tried, res, changed, w = [], None, False, None
-    for w in chain:
-        for attempt in (1, 2):
-            res = INVOKE[w['h']](w, ctx)
-            tried.append(f"{res['worker']}={res['code']}")
-            # With --files, another worker's changes elsewhere don't count as this worker's.
-            changed = bool(split_scope(changed_since(before, git_snapshot(ROOT)), a.files)[0])
-            transient = res['code'] == 6 and not changed and TRANSIENT.search(str(res.get('error') or ''))
-            wait = retry_wait(res.get('error')) if transient else None
-            if not transient or attempt == 2 or wait is None:
+    # Lock: worker cap and file overlap with other running delegate.py runs (exit 8), released when done.
+    run_id = uuid.uuid4().hex[:8]
+    chain, lock = take_lock(ROOT, run_id, a.role, a.files, chain, bool(forced))
+    try:
+        # Run the chain: busy/quota error -> retry once if the wait is short -> next worker.
+        before = git_snapshot(ROOT)
+        start = time.monotonic()
+        tried, res, changed, w = [], None, False, None
+        for i, w in enumerate(chain):
+            if i and not switch_lock(ROOT, lock, w):
+                tried.append(f"{worker_name(w)}=busy")
+                continue
+            for attempt in (1, 2):
+                res = INVOKE[w['h']](w, ctx)
+                tried.append(f"{res['worker']}={res['code']}")
+                # With --files, another worker's changes elsewhere don't count as this worker's.
+                changed = bool(split_scope(changed_since(before, git_snapshot(ROOT)), a.files)[0])
+                transient = res['code'] == 6 and not changed and TRANSIENT.search(str(res.get('error') or ''))
+                wait = retry_wait(res.get('error')) if transient else None
+                if not transient or attempt == 2 or wait is None:
+                    break
+                time.sleep(wait)
+            ran = w
+            if res['code'] != 6 or changed:
                 break
-            time.sleep(wait)
-        if res['code'] != 6 or changed:
-            break
+        if res is None:
+            raise Fail('Every worker left in the chain is on a harness at its cap now (caps in agent/models.json). Retry later.', 8)
+        w = ran   # the last worker that ran (a busy one after it was skipped)
 
-    # Builder/tester: run the check now; while it fails the same worker gets the output (--fix-rounds times).
-    if check_cmd and base in ('builder', 'tester') and res['code'] in (0, 3):
-        check, rounds = run_check(check_cmd, a.check_timeout_sec), 0
-        last_key = None
-        while not check['passed'] and res['code'] == 0 and res.get('conversation_id') and rounds < a.fix_rounds:
-            if rounds and failure_key(check) == last_key:   # a 2nd round only when the 1st one changed the failure
-                res['error'] = f'no fix round {rounds + 1}: the check failed the same way after round {rounds}.'
-                break
-            last_key = failure_key(check)
-            rounds += 1
-            a.conversation, ctx.task = res['conversation_id'], fix_prompt(base, check)
-            fix = INVOKE[w['h']](w, ctx)
-            tried.append(f"{fix['worker']}=fix:{fix['code']}")
-            for k in ('input_tokens', 'cache_read_tokens', 'output_tokens', 'thinking_tokens'):
-                if isinstance(res.get(k), int) and isinstance(fix.get(k), int):
-                    res[k] += fix[k]
-            res['denied'] = (res.get('denied') or []) + (fix.get('denied') or [])
-            if fix.get('response'):
-                res['response'] = fix['response']
-            if fix.get('conversation_id'):
-                res['conversation_id'] = fix['conversation_id']
-            check = run_check(check_cmd, a.check_timeout_sec)
-            check['fix_rounds'] = rounds
-            if fix['code'] != 0:
-                res['error'] = f"fix round ended with {LABELS.get(fix['code'], fix['code'])}: {fix.get('error') or ''}".strip()
-                break
-        if res['code'] == 0 and not check['passed']:
-            res['code'] = 7
-    res['check'] = check
-    own, outside = split_scope(changed_since(before, git_snapshot(ROOT)), a.files)
-    run_file = f'.worker/run-{uuid.uuid4().hex[:8]}.json'   # one per run: parallel workers don't overwrite each other
-    res.update({'role': a.role, 'seconds': int(time.monotonic() - start), 'tried': tried, 'run_file': run_file,
-                'model': w['m'], 'family': family(w['m']), 'after': a.after,
-                'files_changed': [c.strip() for c in diff_stat(ROOT, own)],
-                'files_outside': [c.strip() for c in diff_stat(ROOT, outside)]})
-    for k in ('conversation_id', 'response', 'error', 'input_tokens', 'cache_read_tokens', 'output_tokens', 'thinking_tokens'):
-        res.setdefault(k, None)
+        # Builder/tester: run the check now; while it fails the same worker gets the output (--fix-rounds times).
+        if check_cmd and base in ('builder', 'tester') and res['code'] in (0, 3):
+            check, rounds = run_check(check_cmd, a.check_timeout_sec), 0
+            last_key = None
+            while not check['passed'] and res['code'] == 0 and res.get('conversation_id') and rounds < a.fix_rounds:
+                if rounds and failure_key(check) == last_key:   # a 2nd round only when the 1st one changed the failure
+                    res['error'] = f'no fix round {rounds + 1}: the check failed the same way after round {rounds}.'
+                    break
+                last_key = failure_key(check)
+                rounds += 1
+                a.conversation, ctx.task = res['conversation_id'], fix_prompt(base, check)
+                fix = INVOKE[w['h']](w, ctx)
+                tried.append(f"{fix['worker']}=fix:{fix['code']}")
+                for k in ('input_tokens', 'cache_read_tokens', 'output_tokens', 'thinking_tokens'):
+                    if isinstance(res.get(k), int) and isinstance(fix.get(k), int):
+                        res[k] += fix[k]
+                res['denied'] = (res.get('denied') or []) + (fix.get('denied') or [])
+                if fix.get('response'):
+                    res['response'] = fix['response']
+                if fix.get('conversation_id'):
+                    res['conversation_id'] = fix['conversation_id']
+                check = run_check(check_cmd, a.check_timeout_sec)
+                check['fix_rounds'] = rounds
+                if fix['code'] != 0:
+                    res['error'] = f"fix round ended with {LABELS.get(fix['code'], fix['code'])}: {fix.get('error') or ''}".strip()
+                    break
+            if res['code'] == 0 and not check['passed']:
+                res['code'] = 7
+        res['check'] = check
+        own, outside = split_scope(changed_since(before, git_snapshot(ROOT)), a.files)
+        run_file = f'.worker/run-{run_id}.json'   # one per run: parallel workers don't overwrite each other
+        res.update({'role': a.role, 'seconds': int(time.monotonic() - start), 'tried': tried, 'run_file': run_file,
+                    'model': w['m'], 'family': family(w['m']), 'after': a.after,
+                    'files_changed': [c.strip() for c in diff_stat(ROOT, own)],
+                    'files_outside': [c.strip() for c in diff_stat(ROOT, outside)]})
+        for k in ('conversation_id', 'response', 'error', 'input_tokens', 'cache_read_tokens', 'output_tokens', 'thinking_tokens'):
+            res.setdefault(k, None)
 
-    json_out = json.dumps(res, indent=2, ensure_ascii=False)
-    for f in (run_file, '.worker/last.json'):
-        (ROOT / f).write_text(json_out, encoding='utf-8')
-    if a.json:
-        print(json_out)
-    else:
-        none = lambda v: '' if v is None else v
-        print(f"[{LABELS.get(res['code'], res['code'])}] {a.role} via {res['worker']} | {res['seconds']}s | "
-              f"in {none(res['input_tokens'])} (+cache {none(res['cache_read_tokens'])}) out {none(res['output_tokens'])}")
-        if len(tried) > 1:
-            print('tried: ' + ', '.join(tried))
-        print('files: ' + ('; '.join(res['files_changed']) or 'none'))
-        if res['files_outside']:
-            print('NOT IN --files (another worker, this one broke its scope, or a secret file): ' + '; '.join(res['files_outside']))
-        if check:
-            n = check.get('fix_rounds')
-            print('check: ' + check_text(check) + (f" | after {n} fix round{'s' if n > 1 else ''}" if n else ''))
-            if check.get('passed') is False:
-                print(check['output'])
-        if res['denied']:
-            print('denied: ' + '; '.join(res['denied']))
-        if res['error']:
-            print(f"error: {res['error']}")
-        print(f"conversation: {none(res['conversation_id'])} | saved: {run_file} (run id {run_file[12:20]})")
-        print('--- report ---')
-        print(str(none(res['response'])).strip())
-    return int(res['code'])
+        json_out = json.dumps(res, indent=2, ensure_ascii=False)
+        for f in (run_file, '.worker/last.json'):
+            (ROOT / f).write_text(json_out, encoding='utf-8')
+        if a.json:
+            print(json_out)
+        else:
+            none = lambda v: '' if v is None else v
+            print(f"[{LABELS.get(res['code'], res['code'])}] {a.role} via {res['worker']} | {res['seconds']}s | "
+                  f"in {none(res['input_tokens'])} (+cache {none(res['cache_read_tokens'])}) out {none(res['output_tokens'])}")
+            if len(tried) > 1:
+                print('tried: ' + ', '.join(tried))
+            print('files: ' + ('; '.join(res['files_changed']) or 'none'))
+            if res['files_outside']:
+                print('NOT IN --files (another worker, this one broke its scope, or a secret file): ' + '; '.join(res['files_outside']))
+            if check:
+                n = check.get('fix_rounds')
+                print('check: ' + check_text(check) + (f" | after {n} fix round{'s' if n > 1 else ''}" if n else ''))
+                if check.get('passed') is False:
+                    print(check['output'])
+            if res['denied']:
+                print('denied: ' + '; '.join(res['denied']))
+            if res['error']:
+                print(f"error: {res['error']}")
+            print(f"conversation: {none(res['conversation_id'])} | saved: {run_file} (run id {run_file[12:20]})")
+            print('--- report ---')
+            print(str(none(res['response'])).strip())
+        return int(res['code'])
+    finally:
+        release_lock(lock)
 
 
 if __name__ == '__main__':

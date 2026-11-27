@@ -282,6 +282,97 @@ class Check(unittest.TestCase):
         self.assertEqual(e.exception.code, 2)
 
 
+class Locks(unittest.TestCase):
+    """Worker cap and file overlap across parallel delegate.py runs (.worker/locks/)."""
+    run_main = Check.run_main
+
+    @staticmethod
+    def lock(run_id, harness='agy', files=(), pid=None, started=None):
+        return {f'.worker/locks/{run_id}.json': json.dumps({
+            'id': run_id, 'pid': os.getpid() if pid is None else pid, 'role': 'builder', 'files': list(files),
+            'harness': harness, 'worker': f'{harness}:m', 'started': time.time() if started is None else started})}
+
+    @staticmethod
+    def fake(seen):
+        def run(w, ctx):
+            seen.append(w['h'])
+            locks = list(Path(d.ROOT, '.worker', 'locks').glob('*.json'))
+            seen.append(len(locks))
+            return {'worker': f"{w['h']} fake", 'code': 0, 'conversation_id': 'c', 'response': 'r', 'calls': '?', 'denied': []}
+        return run
+
+    def test_paths_overlap(self):
+        for a, b in (('src/a.py', 'src/a.py'), ('src/*.py', 'src/a.py'), ('src', 'src/a.py'), ('./src/a.py', 'src\\a.py'),
+                     ('tests/test_*.py', 'tests/test_shop.py')):
+            self.assertTrue(d.paths_overlap(a, b), (a, b))
+            self.assertTrue(d.paths_overlap(b, a), (b, a))
+        for a, b in (('src/a.py', 'src/b.py'), ('src/a.py', 'src/a.pyc'), ('src', 'srcx/a.py'), ('docs/*.md', 'src/a.py')):
+            self.assertFalse(d.paths_overlap(a, b), (a, b))
+
+    def test_stale_locks_are_removed(self):
+        with tempfile.TemporaryDirectory() as t:
+            locks = Path(t, '.worker', 'locks')
+            locks.mkdir(parents=True)
+            for name, text in {**self.lock('dead0000', pid=2 ** 22 + 7), **self.lock('old00000', started=time.time() - 2 * 86400),
+                               **self.lock('live0000'), '.worker/locks/bad00000.json': '{not json'}.items():
+                Path(t, name).write_text(text, encoding='utf-8')
+            self.assertEqual([l['id'] for l in d.active_locks(Path(t))], ['live0000'])
+            self.assertEqual(sorted(p.name for p in locks.glob('*.json')), ['live0000.json'])
+
+    def test_lock_held_during_run_and_released_after(self):
+        seen = []
+        code, last, _ = self.run_main(self.fake(seen), ['--files', 'src/a.py'])
+        self.assertEqual((code, seen), (0, ['agy', 1]))   # our own lock existed while the worker ran
+        self.assertRegex(last['run_file'], r'^\.worker/run-[0-9a-f]{8}\.json$')
+
+    def test_lock_released_after_failure(self):
+        def boom(w, ctx):
+            raise RuntimeError('worker crashed')
+        old = (d.ROOT, dict(d.INVOKE), os.getcwd())
+        with tempfile.TemporaryDirectory() as t:
+            d.ROOT = Path(t)
+            d.INVOKE.update(agy=boom, codex=boom)
+            try:
+                with self.assertRaises(RuntimeError):
+                    d.main(['--model', 'gemini-3.8-flash-low', '--task', 'x', '--files', 'a.py'])
+                self.assertEqual(list(Path(t, '.worker', 'locks').glob('*.json')), [])
+            finally:
+                os.chdir(old[2])
+                d.ROOT = old[0]
+                d.INVOKE.clear()
+                d.INVOKE.update(old[1])
+
+    def test_overlapping_files_refused(self):
+        with self.assertRaises(d.Fail) as e:
+            self.run_main(self.fake([]), ['--files', 'src/*.py'], files=self.lock('aaaa1111', files=['src/shop.py']))
+        self.assertEqual(e.exception.code, 8)
+        self.assertIn('aaaa1111', str(e.exception))
+
+    def test_other_files_run_in_parallel(self):
+        seen = []
+        code, _, _ = self.run_main(self.fake(seen), ['--files', 'src/b.py'], files=self.lock('aaaa1111', files=['src/a.py']))
+        self.assertEqual((code, seen), (0, ['agy', 2]))
+
+    def test_total_cap(self):
+        files = {**self.lock('a1', 'agy'), **self.lock('a2', 'codex'), **self.lock('a3', 'other')}
+        with self.assertRaises(d.Fail) as e:
+            self.run_main(self.fake([]), ['--files', 'x.py'], files=files)
+        self.assertEqual(e.exception.code, 8)
+        self.assertIn('3 workers are already running', str(e.exception))
+
+    def test_full_harness_skipped_in_chain(self):
+        seen = []   # builder chain: agy first, codex second; agy is at its cap of 2
+        code, last, _ = self.run_main(self.fake(seen), ['--role', 'builder', '--files', 'x.py'], model=False,
+                                      files={**self.lock('a1'), **self.lock('a2')})
+        self.assertEqual((code, seen[0]), (0, 'codex'))
+
+    def test_forced_worker_on_full_harness_refused(self):
+        with self.assertRaises(d.Fail) as e:
+            self.run_main(self.fake([]), ['--worker', 'codex:gpt-6-luna:low', '--files', 'x.py'],
+                          files=self.lock('c1', 'codex'), model=False)
+        self.assertEqual(e.exception.code, 8)
+
+
 class Changes(unittest.TestCase):
     def test_snapshot_sees_new_edited_again_and_reverted(self):
         import subprocess

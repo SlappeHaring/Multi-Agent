@@ -112,7 +112,7 @@ Each pack says what a good goal should cover, how to check the work, how to spli
 | Tiny (under ~30 lines) | Claude just does it; explaining would take longer. |
 | Small (1 file) | 1 worker, then Claude checks. |
 | Medium (2-4 files) | 2 workers at once on different files, then a tester and a reviewer, then Claude fixes and commits. |
-| Large (5+ files) | Claude writes a spec first, workers go in waves (max 3 at once), then testers/reviewers and a final check. |
+| Large (5+ files) | Claude writes a spec first, workers go in waves (max 3 at once: `delegate.py` refuses a 4th, and two workers on the same files), then testers/reviewers and a final check. |
 
 ## Money, limits and privacy
 
@@ -151,7 +151,8 @@ included), and `grep -rh "^> " knowledge` prints the whole map in one screen.
 | `SETUP.md` | Made by `agent/check_setup.py`: what works on your PC (not committed). |
 | `CLAUDE.md` | The rulebook Claude reads at the start of every session: the rules for every task. |
 | `.claude/skills/` | The longer guides Claude loads only when their topic comes up (worker flags and exit codes, knowledge map, setup upkeep, starting a project). `/bench` rates models when you type it. |
-| `.claude/hooks/`, `.claude/settings.json` | Project settings for Claude Code: which commands run without asking, no AI attribution, and hooks that block an `AGENTS.md` / `GEMINI.md` file or an AI-attribution commit, and say at session start whether `GOAL.md` / `PROJECT.md` still need filling in. |
+| `.claude/hooks/`, `.claude/settings.json` | Project settings for Claude Code: which commands run without asking, no AI attribution, and hooks that block an `AGENTS.md` / `GEMINI.md` file, an AI-attribution commit, a commit while the notes check fails, or a worker run without `--files`, and say at session start whether `GOAL.md` / `PROJECT.md` still need filling in. |
+| `agent/githooks/` | A git hook that refuses AI attribution in any commit, yours too. `agent/check_setup.py` turns it on. |
 | `agent/roles/` | The roles in use in this project. |
 | `agent/bases/` | The core rules for each base type. |
 | `agent/delegate.py` | Runs a worker. `agent/check_setup.py` checks your setup. |

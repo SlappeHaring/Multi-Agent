@@ -22,4 +22,5 @@ description: "How to find, use and update the notes in knowledge/ (system, findi
 - Update the map only when something lasting changed (an API, architecture, a decision, a lesson).
 
 ## Checking
-- `python agent/check_docs.py` before every commit (broken links, orphans, missing files). Tiny projects may skip.
+- `python agent/check_docs.py` before every commit (broken links, orphans, missing files). The shell hook runs it
+  on every `git commit` and blocks the commit while it reports errors (warnings pass).

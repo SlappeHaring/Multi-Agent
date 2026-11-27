@@ -17,6 +17,7 @@ type) add more.
 
 ## Team size
 Max 3 workers at once: 2 on agy + 1 on Codex (fewer if `SETUP.md` has less). Never two workers on the same files.
+`delegate.py` enforces both (exit 8 = busy: wait for a run to finish, or split the files).
 - **Tiny** (<30 lines, or faster to write than to explain): do it yourself.
 - **Small** (1 file): 1 worker → checks by risk.
 - **Medium** (2-4 files): spec → 2 builders in parallel (different harnesses) → full check → checks by risk → fix, commit.
@@ -75,5 +76,6 @@ deleting things), or when a worker result shows the plan was wrong.
 - Situational guides are skills in `.claude/skills/`: running-workers (flags, exit codes, Codex checks),
   knowledge-map, setup-maintenance, start. They load when their topic comes up; `/bench` runs only when the user
   types it. Picking models for a role: `agent/MODELS.md`, `agent/models.json`.
-- Hooks in `.claude/hooks/` back up two hard rules (no `AGENTS.md` / `GEMINI.md`, no AI attribution) and report an
-  unfilled `GOAL.md` / `PROJECT.md` at session start. They don't catch everything: the rules above still apply.
+- Hooks in `.claude/hooks/` back up the rules: no `AGENTS.md` / `GEMINI.md`, no AI attribution (also the git
+  `commit-msg` hook), `--files` on every non-reviewer `delegate.py` run, `check_docs.py` passing before a commit.
+  At session start they report an unfilled `GOAL.md` / `PROJECT.md`. They don't catch everything: the rules still apply.
