@@ -1,7 +1,35 @@
 # Multi-Agent: a template for working with an AI team
 
-A starting folder for any project (software, games, research, automation, writing) where **Claude leads**
-and **cheaper AI models do the work**. Clone it once per project.
+A starting folder for any project (software, games, research, automation, writing). Clone it once per project.
+
+## Why would you want this?
+
+- **No API keys?** No pay-per-token bills you can't predict?
+- **Only subscriptions?** Claude, ChatGPT Plus, Google AI Pro, and you're already paying for them?
+- **Still want to use them as a team of agents?** One smart boss, several cheap workers, all on those plans?
+
+**I got you.** This template turns the subscriptions you already have into a small AI team.
+Claude plans and checks, and cheaper models (Gemini through agy, GPT through Codex) do the work.
+You pay no extra per token and need no API keys.
+
+### Built with security first
+
+Letting AI agents loose on your PC is risky, so every worker is kept on a short leash.
+Workers can only do their one job and nothing harmful. Some examples:
+
+- **No commands:** workers can't run anything in a shell. The check command comes from `PROJECT.md`
+  and is run by the script, never by a worker. If a Codex worker runs a command anyway, the run is flagged.
+- **Sandboxed to the project:** a worker can't read or write anything outside the project folder or inside `.git/`.
+- **Secrets stay secret:** `.env` files, keys (`.pem`, `id_rsa`, ...) and credential files are never pasted into a
+  task, and every worker is denied access to them.
+- **No internet, no git:** workers can't browse the web or commit, push or change git history.
+- **Only the files it was given:** each job lists the files the worker may change. If anything else changes,
+  you see it as `NOT IN --files`.
+- **Least privilege per role:** a reviewer is read-only, a tester may only write tests, and a scribe may only write docs.
+- **Max 3 workers at once,** and never two on the same files: `delegate.py` refuses the extra run.
+- **Hooks as guards:** Claude Code hooks block rule-breaking actions, such as creating `AGENTS.md` / `GEMINI.md`
+  (files that would inject extra rules into every worker) or committing while the notes check fails.
+- **Claude checks everything** before it's committed, and a tester or reviewer checks the risky pieces.
 
 ## The idea in one paragraph
 
@@ -14,7 +42,7 @@ is trusted until Claude has checked it.
 
 1. Make an empty repo for the new project (e.g. on GitHub), then:
    ```bash
-   git clone https://github.com/rookmelder/Multi-Agent.git my-project
+   git clone https://github.com/SlappeHaring/Multi-Agent.git my-project
    ```
    ```bash
    cd my-project
@@ -115,6 +143,8 @@ Each pack says what a good goal should cover, how to check the work, how to spli
 | Large (5+ files) | Claude writes a spec first, workers go in waves (max 3 at once: `delegate.py` refuses a 4th, and two workers on the same files), then testers/reviewers and a final check. |
 
 ## Money, limits and privacy
+
+How workers are locked down: see [Built with security first](#built-with-security-first).
 
 | Tool | Costs | Limit |
 |---|---|---|
